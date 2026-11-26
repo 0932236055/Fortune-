@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>每日運勢抽牌</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg1:#2C353F;--bg2:#1E252D;--blue:#6B7E8C;--blue2:#A3B1BC;--cream:#F5F2EB;--ink:#2E3A44;
+--serif:"Noto Serif TC","Songti TC","PMingLiU",serif;--sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+--r:min(35vw,35vh,300px);--cw:calc(var(--r)*.2);--sw:min(74vw,330px,calc((100dvh - 200px)*.6))}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{background:linear-gradient(160deg,var(--bg1),var(--bg2));color:var(--cream);font-family:var(--sans);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#dust{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.tools{position:fixed;top:calc(env(safe-area-inset-top) + 14px);right:14px;display:flex;gap:10px;z-index:60}
+.ib{width:38px;height:38px;border-radius:50%;border:1px solid rgba(163,177,188,.45);background:rgba(44,53,63,.55);color:var(--blue2);font-size:17px;cursor:pointer;display:grid;place-items:center;transition:.3s}
+.ib:hover{background:rgba(107,126,140,.45)}
+.ib.off{opacity:.5;text-decoration:line-through}
+#hint{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(var(--r)*1.5);text-align:center;font-family:var(--serif);letter-spacing:.18em;line-height:2;font-size:clamp(14px,calc(var(--r)*.095),20px);color:#C9D2D9;opacity:0;transition:opacity 1.8s;pointer-events:none;z-index:5}
+#hint.on{opacity:.92}
+#deck{position:fixed;inset:0}
+.back{background-color:var(--blue);border-radius:8px;position:relative;box-shadow:0 5px 16px rgba(0,0,0,.3)}
+.back::before{content:"";position:absolute;inset:5px;border:1px solid var(--blue2);border-radius:5px;opacity:.85}
+.back::after{content:"";position:absolute;inset:5px;background:var(--pat) center/cover no-repeat}
+.c{position:absolute;left:50%;top:50%;width:var(--cw);height:calc(var(--cw)*1.6);margin:calc(var(--cw)*-.8) 0 0 calc(var(--cw)*-.5);cursor:pointer;opacity:0;
+transform:rotate(calc(var(--a) - 540deg)) translateY(0) scale(.04);
+transition:transform 2s cubic-bezier(.2,.8,.2,1) var(--d),opacity 1s var(--d),box-shadow .3s}
+.open .c{transform:rotate(var(--a)) translateY(calc(var(--r) * -1)) scale(1);opacity:1}
+.ready .c{transition:transform .35s,box-shadow .35s,opacity .7s}
+.ready .c:hover{transform:rotate(var(--a)) translateY(calc(var(--r) * -1 - 14px)) scale(1.08);box-shadow:0 0 20px 4px rgba(200,214,224,.5)}
+.reset .c{transition:none!important}
+.picked .c{opacity:0!important;pointer-events:none}
+#stage{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;opacity:0;pointer-events:none;transition:opacity .5s;z-index:10;padding-top:20px}
+#stage.show{opacity:1;pointer-events:auto}
+#sc{width:var(--sw);height:calc(var(--sw)*1.6);perspective:1200px;opacity:0;transform:scale(.45);transition:transform .9s cubic-bezier(.2,.8,.2,1),opacity .6s}
+#sc.in{opacity:1;transform:scale(1)}
+.fl{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform 1.1s cubic-bezier(.3,.7,.2,1)}
+.flipped .fl{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:14px}
+.front{transform:rotateY(180deg);background:var(--cream);color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.45);padding:12px}
+.front .in{height:100%;border:1px solid #C9C3B5;border-radius:9px;padding:6% 7%;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:auto;scrollbar-width:none}
+.front .in::-webkit-scrollbar{display:none}
+.dt{font-size:12px;letter-spacing:.18em;color:#7A8791}
+.tag{margin:10px 0 auto;font-size:12px;letter-spacing:.25em;color:#5E7080;border:1px solid #A3B1BC;border-radius:20px;padding:3px 14px}
+.mid{margin:auto 0;padding:12px 0}
+.main{font-family:var(--serif);font-weight:600;font-size:clamp(16px,calc(var(--sw)*.063),21px);line-height:1.85;letter-spacing:.05em}
+.src{margin-top:8px;font-size:12px;color:#7A8791;letter-spacing:.1em}
+.exp{margin-top:12px;padding-top:10px;border-top:1px dashed #C9C3B5;font-size:13px;line-height:1.9;color:#4B5964;white-space:pre-line}
+.chips{display:flex;flex-direction:column;gap:6px;width:100%;margin-top:auto;font-size:12px}
+.chips span{padding:5px 8px;border-radius:6px}
+.yi{background:#E3E9E3;color:#4C6256}.ji{background:#E9E4E0;color:#74594F}
+.btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;opacity:0;transition:opacity .8s;pointer-events:none;padding:0 12px}
+.btns.on{opacity:1;pointer-events:auto}
+.btn{font-family:var(--sans);font-size:14px;letter-spacing:.12em;padding:10px 18px;border-radius:24px;border:1px solid var(--blue2);background:rgba(107,126,140,.25);color:#E4EAEE;cursor:pointer;transition:.3s}
+.btn:hover{background:rgba(107,126,140,.55)}
+.btn.sm{font-size:12px;padding:7px 16px;border-color:rgba(163,177,188,.4);background:transparent}
+#lk{position:fixed;inset:0;background:rgba(24,30,36,.72);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;opacity:0;pointer-events:none;transition:opacity .5s;z-index:50;padding:16px}
+#lk.show{opacity:1;pointer-events:auto}
+.lcard{width:min(94vw,640px);aspect-ratio:3/2;background:var(--cream);color:var(--ink);border-radius:16px;padding:12px;box-shadow:0 14px 50px rgba(0,0,0,.5);transform:translateY(24px) scale(.96);transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+#lk.show .lcard{transform:none}
+.lin{height:100%;border:1px solid #C9C3B5;border-radius:10px;display:flex;overflow:hidden}
+.lt{flex:1.05;padding:5% 4% 5% 6%;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+.ls{flex:.95;display:grid;place-items:center;background:#EFEBE1;padding:6px}
+.ls svg{width:100%;height:100%}
+.k{font-size:10px;letter-spacing:.25em;color:#8A949B;margin-bottom:5px}
+.sw{display:flex;align-items:center;gap:10px}
+.sw i{width:clamp(34px,8vw,52px);height:clamp(34px,8vw,52px);border-radius:50%;border:1px solid rgba(46,58,68,.35);box-shadow:inset 0 0 0 3px rgba(255,255,255,.35);flex:none}
+.cn{font-family:var(--serif);font-weight:600;font-size:clamp(15px,3.6vw,22px);letter-spacing:.08em}
+.hx{font-size:11px;color:#8A949B;letter-spacing:.1em}
+.fn{font-family:var(--serif);font-weight:600;font-size:clamp(14px,3.3vw,19px);letter-spacing:.06em}
+.fm{font-size:clamp(11px,2.7vw,13px);color:#5A6873;line-height:1.7;margin-top:2px}
+.sc2{font-size:clamp(12px,2.9vw,14px);line-height:1.7;color:#3F4D58}
+#panel{position:fixed;top:0;right:0;bottom:0;width:min(340px,86vw);background:#26303A;border-left:1px solid rgba(163,177,188,.3);transform:translateX(105%);transition:transform .45s;z-index:70;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 18px) 18px 18px}
+#panel.show{transform:none;box-shadow:-10px 0 40px rgba(0,0,0,.4)}
+#panel h2{font-family:var(--serif);font-weight:400;letter-spacing:.2em;font-size:17px;color:#D5DCE1;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+#list{flex:1;overflow:auto;list-style:none}
+#list li{padding:10px 2px;border-bottom:1px solid rgba(163,177,188,.18);font-size:13px;line-height:1.7;color:#C9D2D9}
+#list li small{display:block;color:#8A99A5;font-size:11px;letter-spacing:.08em}
+.empty{color:#8A99A5;font-size:13px;padding:20px 0;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="dust"></canvas>
+<div class="tools">
+  <button class="ib" id="snd" aria-label="音效開／關" title="音效開／關">♪</button>
+  <button class="ib" id="hist" aria-label="抽牌紀錄" title="抽牌紀錄">❖</button>
+</div>
+<div id="hint">憑直覺，<br>抽一張今天的牌</div>
+<div id="deck"></div>
+<div id="stage">
+  <div id="sc"><div class="fl">
+    <div class="face back" id="bk"></div>
+    <div class="face front"><div class="in">
+      <div class="dt" id="fd"></div><div class="tag" id="ft"></div>
+      <div class="mid"><div class="main" id="fm"></div><div class="src" id="fs"></div><div class="exp" id="fe"></div></div>
+      <div class="chips"><span class="yi" id="fy"></span><span class="ji" id="fj"></span></div>
+    </div></div>
+  </div></div>
+  <div class="btns" id="btns">
+    <button class="btn" id="again">再抽一張</button>
+    <button class="btn" id="lucky">今日幸運色</button>
+    <button class="btn sm" id="save">儲存今日小卡</button>
+  </div>
+</div>
+<div id="lk">
+  <div class="lcard"><div class="lin">
+    <div class="lt">
+      <div><div class="k">LUCKY COLOR</div><div class="sw"><i id="lc"></i><div><div class="cn" id="ln"></div><div class="hx" id="lh"></div></div></div></div>
+      <div><div class="k">TODAY'S FLOWER</div><div class="fn" id="lf"></div><div class="fm" id="lm"></div></div>
+      <div><div class="k">今日專屬氣味</div><div class="sc2" id="lsn"></div></div>
+    </div>
+    <div class="ls" id="lsvg"></div>
+  </div></div>
+  <div class="btns on"><button class="btn" id="saveF">儲存這張花卡</button><button class="btn" id="closeF">關閉回到運勢</button></div>
+</div>
+<aside id="panel"><h2><span>抽牌紀錄</span><button class="ib" id="closeP" aria-label="關閉">✕</button></h2><ul id="list"></ul><button class="btn" id="clear" style="margin-top:12px">清除紀錄</button></aside>
+
+<script>
+/* ===== 100 則運勢資料庫 ===== */
+const DB={
+"一句詩":[
+"「行到水窮處，坐看雲起時。」—— 王維｜解析：走到看似沒路的地方先別急，停下來看場風景，轉機往往就在放鬆時出現。",
+"「日日是好日。」—— 雲門文偃｜解析：晴天有晴天的痛快，雨天有雨天的安靜，今天照樣能過得很有味道。",
+"「清風不識字，何故亂翻書。」—— 徐駿｜解析：今天如果遇到打亂節奏的小插曲，就當作微風開了個無傷大雅的玩笑吧。",
+"「人間有味是清歡。」—— 蘇軾｜解析：最踏實的快樂不在轟轟烈烈裡，而在今天那杯好喝的茶、或一頓剛好的飯裡。",
+"「長風破浪會有時，直掛雲帆濟滄海。」—— 李白｜解析：你累積的底氣不會白費，順風的時刻正在路上了。",
+"「竹杖芒鞋輕勝馬，誰怕？一蓑煙雨任平生。」—— 蘇軾｜解析：裝備再簡單也沒關係，心態輕盈，什麼天氣都能走得很帥氣。",
+"「山重水複疑無路，柳暗花明又一村。」—— 陸游｜解析：覺得卡關的時候別急著否定自己，轉個彎，新的解法就在不遠處。",
+"「晚來天欲雪，能飲一杯無？」—— 白居易｜解析：今天很適合約個不用演戲的朋友，隨便吃點東西、聊點廢話。",
+"「且將新火試新茶，詩酒趁年華。」—— 蘇軾｜解析：別把想做的事一直存到「以後」，今天就可以先試試看一件。",
+"「採菊東籬下，悠然見南山。」—— 陶淵明｜解析：不用刻意追著什麼跑，專心做好眼前的小事，好風景會自己撞進眼裡。",
+"「春有百花秋有月，夏有涼風冬有雪。」—— 無門慧開｜解析：每個季節都有它該有的樣子，好好享受今天當下的氣氛就好。",
+"「莫聽穿林打葉聲，何妨吟嘯且徐行。」—— 蘇軾｜解析：旁人的雜音不用全盤接收，照著自己的節奏走最省力。",
+"「醉後不知天在水，滿船清夢壓星河。」—— 唐溫如｜解析：今晚適合徹底關機放空，讓自己好好睡一場甜美的覺。",
+"「你站在橋上看風景，看風景的人在樓上看你。」—— 卞之琳｜解析：在你羨慕別人的時候，其實也有人正默默覺得你很厲害。",
+"「人閒桂花落，夜靜春山空。」—— 王維｜解析：偶爾讓行程留白一點，才會注意到平常忽略的細節與小好運。",
+"「浮生若夢，為歡幾何？」—— 李白｜解析：日子過得很快，今天對自己大方一點完全合理。",
+"「等閒識得東風面，萬紫千紅總是春。」—— 朱熹｜解析：換個視角看日常，原本覺得無聊的事情也能挖出新樂趣。",
+"「小舟從此逝，江海寄餘生。」—— 蘇軾｜解析：心裡如果悶悶的，今天很適合來一場小小的逃離——哪怕只是去遠一點的咖啡廳。",
+"「明月松間照，清泉石上流。」—— 王維｜解析：今天適合把複雜的事情簡單化，越乾淨俐落越順利。",
+"「草木蔓發，春山可望。」—— 王維｜解析：一切都在慢慢往好的方向生長，不用天天去翻土確認。",
+"「偷得浮生半日閒。」—— 李涉｜解析：如果今天剛好有一段空檔，別急著塞滿代辦事項，拿來發呆吧。",
+"「落霞與孤鶩齊飛，秋水共長天一色。」—— 王勃｜解析：今天傍晚記得抬頭看一下天空，說不定會有很美的晚霞。",
+"「一生大笑能幾回，斗酒相逢須醉倒。」—— 岑參｜解析：遇到好笑的事就盡情笑出來，別太拘謹。",
+"「雲在青天水在瓶。」—— 藥山惟儼｜解析：每樣東西都有它剛好的位置，今天順其自然反而最順手。",
+"「綠蟻新醅酒，紅泥小火爐。」—— 白居易｜解析：天氣若涼，吃點熱呼呼的東西能瞬間把運氣拉高。",
+"「花開堪折直須折，莫待無花空折枝。」—— 杜秋娘｜解析：看中什麼喜歡的東西或機會，別猶豫太久，先抓住再說。",
+"「大鵬一日同風起，扶搖直上九萬里。」—— 李白｜解析：今天很適合把目標定高一點，你的潛力比自己想的還大。",
+"「野渡無人舟自橫。」—— 韋應物｜解析：不需要隨時都處於備戰狀態，偶爾像小船一樣隨波晃晃也很自在。",
+"「天階夜色涼如水，臥看牽牛織女星。」—— 杜牧｜解析：晚上散個小步、吹吹微風，思緒會突然變得很清晰。",
+"「一花一世界，一葉一菩提。」—— 佛經偈語｜解析：今天的好運藏在細節裡，多留意身邊的小巧合。",
+"「不畏浮雲遮望眼，自緣身在最高層。」—— 王安石｜解析：眼前的干擾只是一時的，拉高格局來看其實根本沒什麼大不了。",
+"「荷風送香氣，竹露滴清響。」—— 孟浩然｜解析：今天感官特別敏銳，適合去聽好聽的音樂或聞喜歡的味道。",
+"「我見青山多嫵媚，料青山見我應如是。」—— 辛棄疾｜解析：帶著欣賞的眼光看世界，今天遇到的人也會對你特別友善。",
+"「世事一場大夢，人生幾度秋涼。」—— 蘇軾｜解析：既然很多事過幾年回頭看都是小事，今天就不必為瑣事糾結了。",
+"「願你出走半生，歸來仍是少年。」—— 現代詩句｜解析：保持那份對世界的好奇心，今天試著用新鮮感去過平常的一天。"],
+"生活提案":[
+"要不要去大吃大喝一頓，把想念很久的餐廳排進今天？",
+"今天去買一杯平常捨不得點、或從來沒喝過的飲料試試看。",
+"回家的時候換一條沒走過的路，說不定會發現寶藏小店。",
+"去便利商店挑一個平常不會買的小點心，當作今天的盲盒驚喜。",
+"找一部看過很多次的老電影或影集配飯，享受不需要動腦的快樂。",
+"整理一下包包或錢包，把過期的發票跟垃圾清掉，順便換換手氣。",
+"傳一則梗圖或好笑的影片給很久沒聯絡、但你想念的朋友。",
+"挑一件你很喜歡但很少穿的衣服，今天就穿出門吧。",
+"戴上耳機，把一首能讓你瞬間切換心情的歌開到剛剛好的音量。",
+"今天出門記得多帶件薄外套，早晚溫差大，注意保暖喔。",
+"幫自己泡一杯熱茶或熱可可，什麼都不做，專心喝完它。",
+"去逛逛書店、文具店或生活雜貨店，不一定要買，純粹吸收靈感。",
+"刪掉手機裡 20 張用不到的截圖，釋放一點空間給新記憶。",
+"找一家氣氛不錯的咖啡廳或安靜角落，獨處半小時。",
+"買一束小花回家插著，或是在路上拍一張你覺得可愛的植物。",
+"晚上洗個熱水澡，順便把平常懶得用的護髮或身體乳拿出來用。",
+"試著比平常早半小時關燈睡覺，明天醒來會感謝今天的自己。",
+"關掉社群軟體的通知一小時，看看沒有紅點點的世界有多安靜。",
+"今天多喝幾口溫開水，讓身體保持在最舒服的狀態。",
+"吃一樣帶點甜味的小點心，一點點糖分就能幫今天開個好頭。",
+"挑一雙最舒服、最好走的鞋子出門，今天適合輕盈移動。",
+"如果今天有選擇障礙，直接擲硬幣決定，看硬幣落下時你心裡希望是哪一面。",
+"隨手記下今天腦中閃過的一個奇怪念頭，之後回頭看會很有趣。",
+"找個靠窗的位置坐下來，多曬一點自然光。",
+"晚上吃一碗熱呼呼的湯麵或鍋物，簡單又滿足。"],
+"直覺觀點":[
+"照著你心裡第一個浮現的想法去做吧。",
+"不想回的訊息就晚點再回，世界不會因此停止運轉。",
+"那些讓你猶豫很久的事，通常代表「不一定要選它」。",
+"今天適合把時間浪費在喜歡的事情上。",
+"相信自己的直覺，它今天比過度分析還準。",
+"事情正在朝著對你有利的方向發展，只是進度條還沒跑完。",
+"放過那些控制不了的小事，把力氣留給真正重要的。",
+"今天不用當個面面俱到的人，先顧好自己的心情再說。",
+"換個角度看，眼前的卡關說不定是在幫你避開不適合的選項。",
+"把「我應該」換成「我想要」，今天的行程會突然順眼很多。",
+"計畫趕不上變化也沒關係，即興發揮往往更有驚喜。",
+"今天的幸運關鍵字是「留白」，別把時間表塞得密不透風。",
+"幸運數字是「7」，今天看到這個數字時可以在心裡許個小願望。",
+"幸運時段是「下午三點到五點」，這段時間處理事情會特別順手。",
+"今天適合做減法——少買一樣不需要的東西，少答應一件不想做的事。",
+"你的步調本來就不需要跟別人同步，走穩自己的就好。",
+"有些答案不用急著今天逼出來，放著放著它自己就會清楚。",
+"今天適合對自己大方一點，對無關緊要的評價小氣一點。",
+"保持一點點叛逆與好奇心，平凡的日子才會好玩。",
+"今天的幸運元素是「圓形」，看到圓圓的東西會帶來不錯的好運。"],
+"書摘名言":[
+"「萬物皆有裂痕，那是光照進來的地方。」—— 萊昂納德·科恩",
+"「生活不是等待暴風雨過去，而是學會在雨中跳舞。」—— 維維安·格林",
+"「你不必很厲害才能開始，但你要開始才會很厲害。」—— 齊格·金克拉",
+"「溫柔是比堅硬更有力量的東西。」—— 赫爾曼·黑塞",
+"「凡是過去，皆為序章。」—— 莎士比亞",
+"「真正的發現之旅不在於尋找新風景，而在於擁有新眼光。」—— 馬塞爾·普魯斯特",
+"「即使在最黑暗的夜晚，星星也依然在閃耀。」—— 愛默生",
+"「不要因為走得太遠，而忘了當初為什麼出發。」—— 紀伯倫",
+"「快樂不是擁有你想要的一切，而是享受你所擁有的一切。」—— 羅比·考特",
+"「每一朵花都有自己的花期，你也是。」—— 現代諺語",
+"「把今天過好，明天自然會照顧好自己。」—— 威廉·奧斯勒",
+"「世界很喧囂，但你可以選擇安靜地做自己。」—— 現代名言",
+"「人生沒有白走的路，每一步都算數。」—— 李宗盛",
+"「所謂自由，不是隨心所欲，而是自我主宰。」—— 康德",
+"「慢一點沒關係，只要你不曾停下腳步。」—— 孔子",
+"「保持熱愛，奔赴下一場山海。」—— 現代名言",
+"「能治癒你的，從來不是時間，而是你心裡的那份釋懷。」—— 楊絳",
+"「你若盛開，清風自來。」—— 現代名言",
+"「生活明朗，萬物可愛。」—— 現代名言",
+"「有趣的人，總能把無聊的日子過出花來。」—— 現代名言"]};
+const ALL=[];for(const k in DB)DB[k].forEach(t=>ALL.push({tag:k,raw:t}));
+
+const DOS=[["買杯平常沒喝過的飲料","一直滑手機看前任動態"],["早點洗澡早點躺平","熬夜反覆檢討自己"],["隨便走走看看","硬把行程塞滿"],["吃頓想吃很久的東西","邊吃邊回工作訊息"],["回一個好笑的貼圖","認真解釋所有誤會"],["把桌面清出一小角","一次整理整個房間"],["聽完一整張專輯","同時開十個分頁"],["找朋友吃宵夜閒聊","勉強自己社交"],["買束小花或一株小植物","預支明天的焦慮"],["穿最舒服的那雙鞋","為了好看委屈雙腳"],["在窗邊曬太陽發呆","把空檔拿去比較"],["喝杯溫熱的飲料","空腹灌太多咖啡"],["傳訊息給久沒聯絡的人","猜測別人怎麼想"],["寫下一件今天的小確幸","苛責做不好的地方"],["散步繞遠路回家","急著把每件事做完"]];
+
+/* ===== 手繪風花朵 SVG ===== */
+const S="#2E3A44",G="#9CAF88",CR="#F5F2EB",YE="#E6C27A";
+const P=(d,f,w)=>(f?`<path d="${d}" fill="${f}" fill-opacity=".55" transform="translate(2.5 2)"/>`:"")+`<path d="${d}" fill="none" stroke="${S}" stroke-width="${w||1.5}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const pet=(w,l)=>`M0,0C${-w},${-l*.3} ${-w*.8},${-l*.85} 0,${-l}C${w*.8},${-l*.85} ${w},${-l*.3} 0,0Z`;
+const ring=(n,w,l,x,y,f,o)=>{let s="";for(let i=0;i<n;i++)s+=`<g transform="translate(${x} ${y}) rotate(${i*360/n+(o||0)})">${P(pet(w,l),f,1.2)}</g>`;return s};
+const L=(x,y,a,l,w,f)=>`<g transform="translate(${x} ${y}) rotate(${a})">${P(pet(w,l),f||G,1.3)}<path d="M0,0V${-l*.85}" fill="none" stroke="${S}" stroke-width=".8"/></g>`;
+const dot=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" fill-opacity=".8" stroke="${S}" stroke-width="1.1"/>`;
+const st=d=>`<path d="${d}" fill="none" stroke="${S}" stroke-width="1.8" stroke-linecap="round"/>`;
+const line=(a,b,c,d)=>`<path d="M${a},${b}L${c},${d}" stroke="${S}" stroke-width=".9" stroke-linecap="round"/>`;
+const platy=(c,x,y,w,l,o)=>{let s=ring(5,w,l,x,y,c,o);for(let i=0;i<5;i++){const a=(i*72+o)*Math.PI/180;s+=line(x,y,x+Math.sin(a)*l*.72,y-Math.cos(a)*l*.72)}return s+dot(x,y,5,CR)};
+const lobed=(x,y,a,len,f)=>{let s=`<g transform="translate(${x} ${y}) rotate(${a})">`+st(`M0,0V${-len}`);[.3,.5,.7].forEach(t=>{s+=L(0,-len*t,-62,len*.3,len*.09,f)+L(0,-len*t,62,len*.3,len*.09,f)});return s+L(0,-len*.85,0,len*.2,len*.07,f)+`</g>`};
+const sc=(cx,cy,r,n,amp)=>{let d="";for(let i=0;i<n;i++){const a0=i/n*6.283,a1=(i+1)/n*6.283,am=(a0+a1)/2,p=a=>[cx+r*Math.cos(a),cy+r*Math.sin(a)*.9];const q=p(a0),e=p(a1),k=[cx+(r+amp)*Math.cos(am),cy+(r+amp)*Math.sin(am)*.9];d+=(i?"":`M${q[0]},${q[1]}`)+`Q${k[0]},${k[1]} ${e[0]},${e[1]}`}return d+"Z"};
+const STEM=st("M100,226C98,190 102,150 100,118");
+const F=[
+c=>st("M100,226C98,170 90,120 108,44")+L(100,210,-20,70,10)+L(100,215,22,62,9)+[[118,56,1,0],[110,86,1.1,20],[104,116,1.2,10],[82,100,.9,30]].map(([x,y,s,o])=>ring(6,5*s,15*s,x,y,c,o)+dot(x,y,2.5*s,CR)).join("")+L(112,48,15,16,4,c),
+c=>{let s=st("M100,128C100,170 100,200 100,226")+L(100,190,-55,58,17)+L(100,196,55,58,17);for(let j=0;j<22;j++){const r=Math.sqrt(j)*8.5,a=j*2.4,x=100+r*Math.cos(a),y=82+r*Math.sin(a)*.85;s+=ring(4,6.5,11,x,y,c,j*23)+dot(x,y,1.6,CR)}return s},
+c=>st("M100,226C100,190 100,150 100,118")+st("M100,200C115,185 140,170 150,142")+L(100,205,-35,55,7)+L(100,185,38,50,7)+P("M150,142C138,122 140,104 150,96C160,104 162,122 150,142Z",c)+platy(c,100,86,24,48,0),
+c=>STEM+L(100,200,-30,65,5)+L(100,205,28,60,5)+L(100,165,-62,40,4)+ring(14,4.5,34,100,84,CR)+ring(12,4,26,100,84,CR,8)+dot(100,84,13,YE)+dot(96,80,1.4,S)+dot(104,86,1.4,S)+dot(99,90,1.4,S),
+c=>{let s=st("M100,226C100,200 100,170 100,150");[[58,62],[82,34],[122,28],[148,56],[70,100],[134,96],[100,58]].forEach(([x,y])=>{s+=`<path d="M100,150Q${(100+x)/2+(x<100?-8:8)},${(150+y)/2} ${x},${y}" fill="none" stroke="${S}" stroke-width="1.2"/>`+ring(5,3.2,7,x,y,c,x)+dot(x,y,1.6,YE)});[[48,84],[92,46],[112,72],[142,80],[90,82]].forEach(([x,y])=>s+=ring(5,2.4,5,x,y,c,y));return s+L(100,215,-30,45,5)+L(100,218,32,40,5)},
+c=>{let s=st("M100,226C100,170 98,110 100,40")+L(100,215,-18,92,5)+L(100,215,18,82,5);for(let k=0;k<9;k++){const y=44+k*14;s+=L(100,y+6,-55,17,5.5,c)+L(100,y+6,55,17,5.5,c)}return s+L(100,50,0,18,5,c)},
+c=>st("M100,118C100,160 100,190 100,226")+L(100,185,-50,52,17)+L(100,200,50,48,16)+ring(7,26,42,100,85,c,10)+ring(6,18,30,100,85,c,40)+ring(5,11,20,100,85,c,15)+`<path d="M97,84C97,80 104,80 104,85C104,92 94,92 93,84C92,75 106,73 109,83" fill="none" stroke="${S}" stroke-width="1.3" stroke-linecap="round"/>`,
+c=>STEM+st("M100,118V226")+L(100,205,-35,60,6)+ring(18,5,44,100,85,c)+ring(18,4,34,100,85,c,10)+dot(100,85,16,"#B89E7C")+dot(95,81,1.5,S)+dot(105,83,1.5,S)+dot(99,92,1.5,S)+dot(92,90,1.5,S),
+c=>st("M100,128C100,170 100,200 100,226")+L(100,170,-40,62,22)+L(100,182,45,62,22)+ring(16,8,40,100,85,c)+ring(16,7,32,100,85,c,11)+dot(100,85,20,"#9A8366")+[[92,78],[106,80],[99,90],[90,90],[108,92],[100,73]].map(([x,y])=>dot(x,y,1.3,S)).join(""),
+c=>st("M100,226C100,190 100,150 100,118")+st("M100,196C80,180 62,160 54,132")+L(100,205,-35,55,7)+L(100,190,40,50,7)+P("M54,134C42,114 44,96 54,88C64,96 66,114 54,134Z",c)+platy(c,100,88,30,46,36),
+c=>st("M100,118V226")+L(100,222,-10,110,14)+L(100,222,12,95,12)+P("M100,30C86,50 80,80 100,115C120,80 114,50 100,30Z",c)+P("M72,45C70,80 80,110 100,118C92,90 88,60 72,45Z",c)+P("M128,45C130,80 120,110 100,118C108,90 112,60 128,45Z",c),
+c=>lobed(100,222,0,135,c)+lobed(100,205,-38,95,c)+lobed(100,200,38,90,c),
+c=>STEM+L(100,200,-30,60,6)+L(100,205,28,55,6)+ring(12,10,36,100,84,CR)+ring(12,8,28,100,84,CR,15)+dot(100,84,16,YE)+dot(95,80,1.4,S)+dot(105,85,1.4,S)+dot(98,91,1.4,S),
+c=>STEM+L(100,205,-40,50,14)+L(100,210,42,46,13)+ring(9,17,34,100,85,c)+ring(8,14,26,100,85,c,20)+ring(7,11,19,100,85,c,5)+ring(6,8,12,100,85,c,30)+dot(100,85,4,"#B9A27E"),
+c=>st("M100,122V226")+L(100,200,-70,55,5)+L(100,185,70,55,5)+L(100,215,-30,60,5)+P(sc(100,80,38,10,9),c)+P(sc(100,80,24,8,6),c,1.1)+[0,1,2,3,4,5,6,7].map(i=>line(100,80,100+30*Math.cos(i*.785),80+27*Math.sin(i*.785))).join("")+P("M78,112C80,135 120,135 122,112C110,120 90,120 78,112Z",G),
+c=>{let s=st("M100,226C100,170 100,100 100,30")+L(100,215,-50,50,14)+L(100,218,50,46,13);for(let k=0;k<7;k++){const y=42+k*20,sz=.7+k*.07,x=k%2?112:88;s+=ring(5,5*sz+1,11*sz+2,x,y,c,k*20)+dot(x,y,2.4,CR)}return s},
+c=>{let s=st("M30,218C80,190 130,152 172,66");for(let t=1;t<=6;t++){const x=30+t*23,y=218-t*25;s+=L(x,y,-48,34,9)+L(x,y,100,32,9)}[[84,168],[126,138],[150,100],[166,72]].forEach(([x,y])=>{s+=ring(4,3.5,7,x,y,c,10)+ring(4,3.5,7,x+9,y-6,c,30)+ring(4,3.5,7,x+4,y+7,c,50)});return s},
+c=>{let s=st("M100,226C100,150 108,70 150,44")+L(100,222,-18,130,26)+L(100,222,15,118,24);[[113,67],[126,56],[139,49],[151,46]].forEach(([x,y],i)=>{s+=`<g transform="translate(${x} ${y}) scale(${1.05-i*.08})">${P("M0,0C-10,4 -12,16 -10,22Q0,27 10,22C12,16 10,4 0,0Z",c,1.2)}</g>`});return s},
+c=>st("M100,122V226")+L(100,170,-55,48,18)+L(100,185,55,48,18)+P("M72,90C70,55 130,55 128,90C126,120 74,120 72,90Z",c)+`<path d="M72,80C90,100 115,95 128,78M100,58C88,75 90,95 104,108M85,62C100,70 112,66 118,60" fill="none" stroke="${S}" stroke-width="1.2" stroke-linecap="round"/>`+L(100,116,-140,28,8)+L(100,116,140,28,8)+L(100,116,180,26,7),
+c=>st("M100,128V226")+lobed(100,222,-30,70,G)+lobed(100,215,30,66,G)+ring(14,7,24,100,85,c)+ring(12,6,20,100,85,c,13)+ring(10,5,15,100,85,c,7)+ring(8,4,9,100,85,c,20)];
+const FL=[["奶油黃","#F3E5AB","小蒼蘭","純真與好運","白茶與佛手柑"],["霧霾藍","#7A94A8","藍繡球","冷靜與從容","雨後雪松"],["乾燥玫瑰粉","#D4A5A5","粉桔梗","不變的溫柔","荔枝與白玫瑰"],["鼠尾草綠","#9CAF88","洋甘菊","越挫越勇的平靜","新鮮青草與鼠尾草"],["燕麥奶白","#EDE6D6","白色滿天星","低調的陪伴","棉質皂香"],["薰衣草紫","#B19CD9","薰衣草","等待好消息","微苦橙花"],["暖杏橘","#E8B89A","香檳玫瑰","剛剛好的心動","蜜桃與琥珀"],["珊瑚紅","#E07A5F","太陽花／非洲菊","直率與熱情","血橙與生薑"],["鵝黃色","#F7D774","向日葵","把注意力轉向光","檸檬馬鞭草"],["淡丁香紫","#C8B6E2","紫桔梗","優雅與直覺","黑醋栗與麝香"],["蜜桃粉","#F4C2C2","粉色鬱金香","藏不住的好心情","水蜜桃與白茶"],["橄欖綠","#8A9A5B","銀葉菊","細水長流的安穩","無花果葉"],["淺鵝白","#F8F4E6","瑪格麗特","暗藏的小驚喜","洋梨與小蒼蘭"],["焦糖拿鐵","#C69C6D","陸蓮花","層層疊疊的魅力","烘焙咖啡與香草"],["櫻花粉","#F2D2D2","康乃馨","踏實的善意","櫻花與微甜杏仁"],["湖水藍","#88BDBC","飛燕草","輕盈與自由","海鹽與鼠尾草"],["淺金黃","#E6C27A","桂花","不經意飄來的好運","桂花烏龍"],["象牙白","#F4F1EA","鈴蘭","幸福正悄悄靠近","鈴蘭與白麝香"],["莓果紫紅","#9E5A63","紅玫瑰","果斷與底氣","黑莓與月桂葉"],["暖陽黃","#F2C94C","乒乓菊","圓滿與好人緣","甜橙與雪松"]];
+const svgOf=i=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240" width="400" height="480">${F[i](FL[i][1])}</svg>`;
+
+/* ===== 工具 ===== */
+const $=s=>document.querySelector(s);
+const WK=["日","一","二","三","四","五","六"];
+const dateStr=d=>d.getFullYear()+" . "+String(d.getMonth()+1).padStart(2,"0")+" . "+String(d.getDate()).padStart(2,"0")+"　週"+WK[d.getDay()];
+function parse(raw){const m=raw.match(/^(.*?)(?:\s*——\s*([^｜]*?))?(?:｜解析：(.*))?$/);return{main:m[1],src:m[2]||"",exp:m[3]||""}}
+function starSvg(){let s="";const R=(a,b)=>a+Math.random()*(b-a);
+for(let i=0;i<5;i++){const x=R(18,82),y=R(14,86),k=R(.5,.9);s+=`<path transform="translate(${x} ${y}) scale(${k*.5})" d="M0,-6Q0,0 6,0Q0,0 0,6Q0,0 -6,0Q0,0 0,-6Z" fill="#EDE8DC" opacity=".8"/>`}
+for(let i=0;i<8;i++)s+=`<circle cx="${R(12,88)}" cy="${R(10,90)}" r="${R(.5,1)}" fill="#E4E7EA" opacity="${R(.4,.8)}"/>`;
+return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 160' preserveAspectRatio='xMidYMid slice'>${s}</svg>`)}")`}
+
+/* ===== 低音溫暖音效 (180–350Hz, sine/triangle + lowpass) ===== */
+let AC=null,soundOn=true;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==="suspended")AC.resume();return AC}
+function pluck(f,t0,dur,vol,type){const a=AC;if(!a)return;const t=a.currentTime+t0,o=a.createOscillator(),lp=a.createBiquadFilter(),g=a.createGain();
+o.type=type||"triangle";o.frequency.value=f;lp.type="lowpass";lp.frequency.value=650;lp.Q.value=.5;
+g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+o.connect(lp).connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.05)}
+const NOTES=[196,220,261.6,293.7,329.6];
+function shuffleSnd(){if(!soundOn||!ac())return;for(let i=0;i<8;i++)pluck(NOTES[Math.floor(Math.random()*5)],i*.2+Math.random()*.06,1.4,.16,i%2?"sine":"triangle")}
+function flipSnd(){if(!soundOn||!ac())return;const a=AC,n=a.sampleRate*.4,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);
+for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.2);
+const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=b;f.type="lowpass";f.frequency.value=320;g.gain.value=.5;s.connect(f).connect(g).connect(a.destination);s.start();
+[220,261.6,329.6].forEach((fr,i)=>pluck(fr,.14+i*.11,1.3,.17,"triangle"))}
+const softSnd=()=>{if(!soundOn||!ac())return;pluck(261.6,0,1.1,.16,"sine");pluck(329.6,.15,1.2,.14,"sine")};
+
+/* ===== 星塵背景 ===== */
+(function(){const c=$("#dust"),x=c.getContext("2d");let W,H,Pp=[];
+function rs(){W=c.width=innerWidth;H=c.height=innerHeight}rs();addEventListener("resize",rs);
+for(let i=0;i<70;i++)Pp.push({x:Math.random(),y:Math.random(),r:Math.random()*1.4+.3,vx:(Math.random()-.5)*.00004,vy:-Math.random()*.00006-.00001,p:Math.random()*6.28});
+(function loop(t){x.clearRect(0,0,W,H);for(const p of Pp){p.x+=p.vx;p.y+=p.vy;if(p.y<-.02)p.y=1.02;if(p.x<-.02)p.x=1.02;if(p.x>1.02)p.x=-.02;
+x.globalAlpha=.25+.25*Math.sin(t/2200+p.p);x.fillStyle="#C9D2D9";x.beginPath();x.arc(p.x*W,p.y*H,p.r,0,6.28);x.fill()}requestAnimationFrame(loop)})(0)})();
+
+/* ===== 牌陣 ===== */
+const N=26,deck=$("#deck"),hint=$("#hint"),stage=$("#stage"),sc0=$("#sc");
+$("#bk").style.setProperty("--pat",starSvg());
+for(let i=0;i<N;i++){const e=document.createElement("div");e.className="c back";e.style.setProperty("--a",(i*360/N)+"deg");e.style.setProperty("--d",(i*.045)+"s");
+e.style.setProperty("--pat",starSvg());e.onclick=()=>pick();deck.appendChild(e)}
+let busy=false,cur=null,flo=0,readyT;
+function shuffle(){busy=false;cur=null;clearTimeout(readyT);
+deck.className="reset";void deck.offsetWidth;deck.className="";void deck.offsetWidth;
+deck.classList.add("open");shuffleSnd();hint.classList.remove("on");
+setTimeout(()=>hint.classList.add("on"),2100);
+readyT=setTimeout(()=>deck.classList.add("ready"),2900)}
+
+function pick(){if(busy)return;busy=true;ac();
+const f=ALL[Math.floor(Math.random()*ALL.length)],p=parse(f.raw),d=DOS[Math.floor(Math.random()*DOS.length)],now=new Date();
+cur={date:dateStr(now),tag:f.tag,main:p.main,src:p.src,exp:p.exp,yi:d[0],ji:d[1]};
+$("#fd").textContent=cur.date;$("#ft").textContent=cur.tag;$("#fm").textContent=cur.main;$("#fs").textContent=cur.src?"—— "+cur.src:"";
+$("#fe").textContent=cur.exp.replace(/([，。])/g,"$1\n").trim();$("#fy").textContent="宜：　"+cur.yi;$("#fj").textContent="忌：　"+cur.ji;
+saveHist(now,cur);
+deck.classList.add("picked");hint.classList.remove("on");
+stage.classList.add("show");sc0.className="";void sc0.offsetWidth;
+setTimeout(()=>sc0.classList.add("in"),60);
+setTimeout(()=>{sc0.classList.add("flipped");flipSnd()},950);
+setTimeout(()=>$("#btns").classList.add("on"),2100)}
+
+$("#again").onclick=()=>{ac();$("#btns").classList.remove("on");sc0.classList.remove("flipped");
+setTimeout(()=>{sc0.classList.remove("in");stage.classList.remove("show")},500);
+setTimeout(shuffle,900)};
+
+/* ===== 今日幸運色 ===== */
+$("#lucky").onclick=()=>{ac();flo=Math.floor(Math.random()*20);const d=FL[flo];
+$("#lc").style.background=d[1];$("#ln").textContent=d[0];$("#lh").textContent=d[1].toUpperCase();
+$("#lf").textContent=d[2];$("#lm").textContent="花語：" + d[3];$("#lsn").textContent=d[4];
+$("#lsvg").innerHTML=svgOf(flo).replace(/ width="400" height="480"/,"");
+$("#lk").classList.add("show");softSnd()};
+$("#closeF").onclick=()=>$("#lk").classList.remove("show");
+
+/* ===== 音效鈕 / 歷史 ===== */
+$("#snd").onclick=function(){soundOn=!soundOn;this.classList.toggle("off",!soundOn);if(soundOn){ac();softSnd()}};
+const KEY="dailyFortuneHistory";
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
+function saveHist(d,c){try{const h=load();h.unshift({t:d.getTime(),m:c.main+(c.src?" —— "+c.src:"")});localStorage.setItem(KEY,JSON.stringify(h.slice(0,300)))}catch(e){}}
+function render(){const h=load(),ul=$("#list");ul.innerHTML="";
+if(!h.length){ul.innerHTML='<div class="empty">還沒有抽牌紀錄</div>';return}
+h.forEach(r=>{const d=new Date(r.t),li=document.createElement("li"),s=document.createElement("small"),z=n=>String(n).padStart(2,"0");
+s.textContent=d.getFullYear()+"/"+z(d.getMonth()+1)+"/"+z(d.getDate())+" "+z(d.getHours())+":"+z(d.getMinutes());
+li.appendChild(s);li.appendChild(document.createTextNode(r.m));ul.appendChild(li)})}
+$("#hist").onclick=()=>{render();$("#panel").classList.add("show")};
+$("#closeP").onclick=()=>$("#panel").classList.remove("show");
+$("#clear").onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}render()};
+
+/* ===== 圖片輸出 ===== */
+const SANS='"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif',SERIF='"Noto Serif TC","Songti TC",serif';
+async function fonts(){try{await Promise.all([document.fonts.load('600 40px "Noto Serif TC"'),document.fonts.load('400 30px "Noto Sans TC"')])}catch(e){}}
+function wrap(x,t,w){const out=[];let l="";for(const ch of t){if(ch==="\n"){out.push(l);l="";continue}if(x.measureText(l+ch).width>w&&l){out.push(l);l=ch}else l+=ch}if(l)out.push(l);return out}
+function star(x,cx,cy,s,col,a){x.save();x.translate(cx,cy);x.scale(s,s);x.globalAlpha=a;x.fillStyle=col;x.beginPath();x.moveTo(0,-10);x.quadraticCurveTo(0,0,10,0);x.quadraticCurveTo(0,0,0,10);x.quadraticCurveTo(0,0,-10,0);x.quadraticCurveTo(0,0,0,-10);x.fill();x.restore()}
+function sky(x,W,H){const g=x.createLinearGradient(0,0,W*.5,H);g.addColorStop(0,"#6B7E8C");g.addColorStop(1,"#4F616F");x.fillStyle=g;x.fillRect(0,0,W,H);
+let sd=7;const rnd=()=>(sd=(sd*9301+49297)%233280)/233280;
+for(let i=0;i<70;i++){x.globalAlpha=.3+rnd()*.5;x.fillStyle="#EDE8DC";x.beginPath();x.arc(rnd()*W,rnd()*H,rnd()*2.4+.6,0,6.28);x.fill()}
+for(let i=0;i<14;i++)star(x,rnd()*W,rnd()*H,1+rnd()*1.6,"#F1ECE0",.55+rnd()*.35);
+x.globalAlpha=1;x.strokeStyle="#A3B1BC";x.lineWidth=2;x.strokeRect(40,40,W-80,H-80)}
+function dl(c,name){c.toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)},"image/png")}
+
+async function saveFortune(){if(!cur)return;await fonts();
+const W=1080,H=1920,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");sky(x,W,H);
+const px=130,py=330,pw=W-260,ph=H-600,cx=W/2;
+x.fillStyle="#F5F2EB";x.beginPath();x.roundRect(px,py,pw,ph,28);x.fill();
+x.strokeStyle="#C9C3B5";x.lineWidth=2;x.beginPath();x.roundRect(px+22,py+22,pw-44,ph-44,18);x.stroke();
+x.textAlign="center";x.fillStyle="#EDE8DC";x.font="400 34px "+SANS;x.fillText("D A I L Y　F O R T U N E",cx,200);
+x.fillStyle="#7A8791";x.font="400 36px "+SANS;x.fillText(cur.date,cx,py+110);
+x.font="400 30px "+SANS;const tw=x.measureText(cur.tag).width+90;x.strokeStyle="#A3B1BC";x.beginPath();x.roundRect(cx-tw/2,py+150,tw,56,28);x.stroke();
+x.fillStyle="#5E7080";x.fillText(cur.tag,cx,py+188);
+x.fillStyle="#2E3A44";let fs=60,lines;const maxW=pw-150;
+do{x.font="600 "+fs+"px "+SERIF;lines=wrap(x,cur.main,maxW);fs-=2}while(lines.length>7&&fs>36);fs+=2;
+const lh=fs*1.7;let expL=[];x.font="400 34px "+SANS;if(cur.exp)expL=wrap(x,cur.exp.replace(/([，。])/g,"$1\n").trim(),maxW);
+const blockH=lines.length*lh+(cur.src?70:0)+(expL.length?expL.length*58+60:0),top=py+250,bot=py+ph-330;
+let y=top+Math.max(0,(bot-top-blockH)/2)+fs;
+x.font="600 "+fs+"px "+SERIF;lines.forEach(l=>{x.fillText(l,cx,y);y+=lh});
+if(cur.src){x.fillStyle="#7A8791";x.font="400 30px "+SANS;x.fillText("—— "+cur.src,cx,y-lh*.2+30);y+=70}
+if(expL.length){y+=10;x.strokeStyle="#C9C3B5";x.setLineDash([8,8]);x.beginPath();x.moveTo(px+90,y-30);x.lineTo(px+pw-90,y-30);x.stroke();x.setLineDash([]);
+x.fillStyle="#4B5964";x.font="400 34px "+SANS;expL.forEach(l=>{x.fillText(l,cx,y+30);y+=58})}
+const chip=(t,yy,bg,fg)=>{x.font="400 34px "+SANS;x.fillStyle=bg;x.beginPath();x.roundRect(px+80,yy,pw-160,78,14);x.fill();x.fillStyle=fg;x.fillText(t,cx,yy+51)};
+chip("宜：　"+cur.yi,py+ph-230,"#E3E9E3","#4C6256");chip("忌：　"+cur.ji,py+ph-136,"#E9E4E0","#74594F");
+x.fillStyle="#DDE3E7";x.globalAlpha=.8;x.font="400 28px "+SANS;x.fillText("憑直覺，抽一張今天的牌",cx,H-110);
+dl(c,"今日小卡_"+cur.date.replace(/[^0-9]/g,"")+".png")}
+$("#save").onclick=saveFortune;
+
+async function saveFlower(){await fonts();const d=FL[flo];
+const W=1200,H=840,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");sky(x,W,H);
+const px=80,py=80,pw=W-160,ph=H-160;x.fillStyle="#F5F2EB";x.beginPath();x.roundRect(px,py,pw,ph,24);x.fill();
+x.strokeStyle="#C9C3B5";x.lineWidth=2;x.beginPath();x.roundRect(px+18,py+18,pw-36,ph-36,14);x.stroke();
+x.fillStyle="#EFEBE1";x.fillRect(px+pw*.55,py+19,pw*.45-19,ph-38);
+x.textAlign="left";x.fillStyle="#8A949B";x.font="400 20px "+SANS;
+const lx=px+64;x.fillText("L U C K Y   C O L O R",lx,py+80);
+x.fillStyle=d[1];x.beginPath();x.arc(lx+44,py+150,44,0,6.28);x.fill();x.strokeStyle="rgba(46,58,68,.35)";x.lineWidth=2;x.stroke();
+x.fillStyle="#2E3A44";x.font="600 44px "+SERIF;x.fillText(d[0],lx+110,py+148);x.fillStyle="#8A949B";x.font="400 22px "+SANS;x.fillText(d[1].toUpperCase(),lx+110,py+184);
+x.font="400 20px "+SANS;x.fillText("T O D A Y ' S   F L O W E R",lx,py+290);
+x.fillStyle="#2E3A44";x.font="600 40px "+SERIF;x.fillText(d[2],lx,py+345);
+x.fillStyle="#5A6873";x.font="400 26px "+SANS;x.fillText("花語：" + d[3],lx,py+390);
+x.fillStyle="#8A949B";x.font="400 20px "+SANS;x.fillText("今 日 專 屬 氣 味",lx,py+500);
+x.fillStyle="#3F4D58";x.font="400 28px "+SANS;wrap(x,d[4],pw*.5-80).forEach((l,i)=>x.fillText(l,lx,py+548+i*42));
+const img=new Image();img.onload=()=>{x.drawImage(img,px+pw*.55+10,py+60,pw*.45-40,(pw*.45-40)*1.2);dl(c,"今日幸運花卡_"+d[2].replace(/／/g,"-")+".png")};
+img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svgOf(flo))}
+$("#saveF").onclick=saveFlower;
+
+/* ===== 啟動 ===== */
+addEventListener("load",()=>setTimeout(shuffle,500));
+addEventListener("pointerdown",()=>{ac()},{once:true});
+</script>
+</body>
+</html>
